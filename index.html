@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>火影忍者：宿命對決 - 空中戰術版</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body {
+            background-color: #0b0c10;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+        h1 {
+            color: #ff9f1c;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255, 159, 28, 0.5);
+        }
+        #game-container {
+            position: relative;
+        }
+        /* 頂部戰鬥 UI */
+        #battle-ui {
+            width: 800px;
+            background: #1f2833;
+            padding: 15px 20px;
+            border-radius: 8px 8px 0 0;
+            border: 2px solid #45a29e;
+            border-bottom: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status-block {
+            width: 35%;
+        }
+        .status-block.enemy {
+            text-align: right;
+        }
+        .char-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .char-name.naruto { color: #ff9f1c; }
+        .char-name.sasuke { color: #2ec4b6; }
+        .bar-container {
+            background: #0b0c10;
+            border: 1px solid #45a29e;
+            height: 16px;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .hp-bar {
+            height: 100%;
+            background: #e63946;
+            width: 100%;
+            transition: width 0.1s;
+        }
+        .mp-bar {
+            height: 100%;
+            background: #00b4d8;
+            width: 0%;
+            transition: width 0.1s, background-color 0.2s;
+            font-size: 10px;
+            font-weight: bold;
+            color: #fff;
+            text-align: center;
+            line-height: 14px;
+        }
+        #center-info {
+            text-align: center;
+            width: 30%;
+        }
+        #level-display {
+            font-size: 22px;
+            color: #ff9f1c;
+            font-weight: bold;
+        }
+        #timer-score {
+            font-size: 14px;
+            color: #c5a880;
+            margin-top: 5px;
+        }
+        canvas {
+            background-color: #111;
+            border: 2px solid #45a29e;
+            display: block;
+            box-shadow: 0 0 20px rgba(69, 162, 158, 0.2);
+        }
+        
+        /* 下方固定操作提示欄 */
+        #controls-panel {
+            width: 800px;
+            background: #1f2833;
+            padding: 12px 20px;
+            border-radius: 0 0 8px 8px;
+            border: 2px solid #45a29e;
+            border-top: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: #c5a880;
+        }
+        .control-group {
+            display: flex;
+            gap: 15px;
+        }
+        .control-item b {
+            color: #ff9f1c;
+            background: #0b0c10;
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid #45a29e;
+            margin-right: 3px;
+        }
+        .control-item span {
+            color: #fff;
+        }
+
+        /* 蓋板 UI */
+        .overlay {
+            position: absolute;
+            top: 75px;
+            left: 0;
+            width: 800px;
+            height: 400px;
+            background: rgba(11, 12, 16, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        .overlay h2 {
+            font-size: 36px;
+            color: #ff9f1c;
+            margin-bottom: 15px;
+        }
+        .overlay p {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            max-width: 550px;
+            text-align: center;
+            color: #c5a880;
+        }
+        button {
+            padding: 12px 35px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #0b0c10;
+            background-color: #ff9f1c;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover {
+            background-color: #ffe066;
+            box-shadow: 0 0 10px rgba(255, 224, 102, 0.5);
+        }
+        .hidden { display: none !important; }
+        
+        /* 排行榜樣式 */
+        .leaderboard-table {
+            width: 80%;
+            margin-top: 10px;
+            border-collapse: collapse;
+        }
+        .leaderboard-table th, .leaderboard-table td {
+            border: 1px solid #45a29e;
+            padding: 8px;
+            text-align: center;
+        }
+        .leaderboard-table th { background: #1f2833; color: #ff9f1c; }
+    </style>
+</head>
+<body>
+
+    <h1>火影忍者：宿命對決 <span style="font-size: 16px; color: #00fff0;">[空中戰術地形版]</span></h1>
+
+    <div id="game-container">
+        <div id="battle-ui">
+            <div class="status-block">
+                <div class="char-name naruto">漩渦鳴人 (Player)</div>
+                <div class="bar-container"><div id="player-hp" class="hp-bar"></div></div>
+                <div class="bar-container"><div id="player-mp" class="mp-bar"></div></div>
+            </div>
+            <div id="center-info">
+                <div id="level-display">第 1 關 / 5</div>
+                <div id="timer-score">時間: <span id="ui-time">0.0</span>s | 分數: <span id="ui-score">0</span></div>
+            </div>
+            <div class="status-block enemy">
+                <div class="char-name sasuke">宇智波佐助 (AI)</div>
+                <div class="bar-container"><div id="enemy-hp" class="hp-bar"></div></div>
+                <div class="bar-container"><div id="enemy-mp" class="mp-bar" style="float:right;"></div></div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+        <div id="controls-panel">
+            <div class="control-group">
+                <div class="control-item"><b>A</b>/<b>D</b> <span>左右移動</span></div>
+                <div class="control-item"><b style="color: #00fff0;">W</b> <span>跳躍/跳上平台</span></div>
+                <div class="control-item"><b style="color: #ff9f1c;">S</b> <span>從平台跳下</span></div>
+            </div>
+            <div class="control-group">
+                <div class="control-item"><b>滑鼠左鍵</b> <span style="color: #ffea00; font-weight: bold;">體術出拳 (+25%藍)</span></div>
+                <div class="control-item"><b>滑鼠右鍵</b> <span style="color: #4dabf7;">螺旋丸遠攻</span></div>
+                <div class="control-item"><b>E 鍵</b> <span style="color: #ff007f; font-weight: bold;">奧義爆發</span></div>
+            </div>
+        </div>
+
+        <div id="start-screen" class="overlay">
+            <h2>終末之谷的宿命</h2>
+            <p>【空中平台加入】場地上方新增了兩個懸空平台！使用 <b>W 鍵</b> 可以跳上去，在平台上按 <b>S 鍵</b> 可以穿透落回地面。展開一場立體忍術大戰吧！</p>
+            <button onclick="startGame()">進入決戰</button>
+        </div>
+
+        <div id="next-screen" class="overlay hidden">
+            <h2>千鳥與螺旋丸的碰撞</h2>
+            <p>成功擊敗第 <span id="cleared-level">1</span> 關的佐助！但他體內的咒印與千鳥力量正在狂暴覺醒，下一關他的實力將大幅提升！</p>
+            <button onclick="startNextLevel()">挑戰下一關</button>
+        </div>
+
+        <div id="end-screen" class="overlay hidden">
+            <h2 id="end-title">你贏得了宿命之戰！</h2>
+            <p id="end-desc"></p>
+            <button id="end-btn" onclick="handleEndButtonClick()">重回第 1 關</button>
+            
+            <div id="leaderboard-section" style="margin-top: 25px; width: 100%; display: flex; flex-direction: column; align-items: center;">
+                <h3>🏆 本地通關速度排行榜 (Top 5)</h3>
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr><th>名次</th><th>忍者大名</th><th>總花費時間</th><th>最終得分</th></tr>
+                    </thead>
+                    <tbody id="leaderboard-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        window.addEventListener('contextmenu', e => e.preventDefault());
+
+        let currentLevel = 1;
+        let maxLevels = 5;
+        let score = 0;
+        let totalElapsedTime = 0; 
+        let levelStartTime = 0;
+        let isGameRunning = false;
+        let gameLoopId;
+        let lastGameWon = false;
+
+        const groundY = 350;
+        const gravity = 0.6;
+
+        // 💡 遊戲創作者加料：定義兩個空中悬浮平台 (左平台、右平台)
+        const platforms = [
+            { x: 100, y: 220, width: 180, height: 10 },
+            { x: 520, y: 220, width: 180, height: 10 }
+        ];
+
+        let projectiles = [];
+        let particles = [];
+
+        class Character {
+            constructor(x, color, type) {
+                this.x = x;
+                this.y = groundY - 60;
+                this.width = 40;
+                this.height = 60;
+                this.color = color;
+                this.type = type; 
+                
+                this.vx = 0;
+                this.vy = 0;
+                this.isJumping = false;
+                this.currentPlatform = null; // 當前踩著哪個平台
+                
+                this.maxHp = 100;
+                this.hp = 100;
+                this.mp = 0; 
+                this.speed = 4;
+                
+                this.facing = (type === 'player') ? 1 : -1; 
+                this.attackTimer = 0; 
+                this.isAttacking = false;
+                this.dropTimer = 0; // 用於按下 S 鍵時短暫忽視平台判定
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.dropTimer > 0) this.dropTimer--;
+
+                // 物理重力與碰撞運算
+                if (this.y < groundY - this.height) {
+                    this.vy += gravity;
+                    this.isJumping = true;
+                    
+                    // 💡 核心魔改：空中平台的碰撞檢查 (只有在往下落 vy > 0 且沒有在執行 S 下跳時觸殘)
+                    if (this.vy > 0 && this.dropTimer === 0) {
+                        let oldFeetY = this.y + this.height - this.vy;
+                        let feetY = this.y + this.height;
+                        
+                        for (let plat of platforms) {
+                            // 檢查腳底是否在平台 X 軸範圍內，且剛好由上而下穿過平台表面
+                            if (this.x + this.width > plat.x && this.x < plat.x + plat.width) {
+                                if (oldFeetY <= plat.y && feetY >= plat.y) {
+                                    this.y = plat.y - this.height;
+                                    this.vy = 0;
+                                    this.isJumping = false;
+                                    this.currentPlatform = plat;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // 踩在地面上
+                    this.y = groundY - this.height;
+                    this.vy = 0;
+                    this.isJumping = false;
+                    this.currentPlatform = null;
+                }
+
+                // 檢查如果走出了平台邊緣，就要掉下去
+                if (this.currentPlatform) {
+                    if (this.x + this.width < this.currentPlatform.x || this.x > this.currentPlatform.x + this.currentPlatform.width) {
+                        this.currentPlatform = null;
+                        this.isJumping = true; // 開始下墜
+                    }
+                }
+
+                if (this.x < 0) this.x = 0;
+                if (this.x > canvas.width - this.width) this.x = canvas.width - this.width;
+
+                if (this.attackTimer > 0) {
+                    this.attackTimer--;
+                    if (this.attackTimer === 0) this.isAttacking = false;
+                }
+
+                if (this.mp < 100) this.mp = Math.min(100, this.mp + 0.2);
+            }
+
+            draw() {
+                if (this.mp >= 100) {
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = (this.type === 'player') ? "#ff007f" : "#00ffff";
+                }
+
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+
+                ctx.fillStyle = "#555";
+                let bandX = (this.facing === 1) ? this.x + this.width - 10 : this.x;
+                ctx.fillRect(bandX, this.y + 10, 10, 6);
+
+                ctx.shadowBlur = 0; 
+
+                if (this.isAttacking && this.attackTimer > 5) {
+                    ctx.beginPath();
+                    ctx.fillStyle = (this.type === 'player') ? "#4dabf7" : "#be4bdb"; 
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = ctx.fillStyle;
+
+                    let fistRadius = 15;
+                    let atkX = (this.facing === 1) ? this.x + this.width + 10 : this.x - fistRadius*2;
+                    let atkY = this.y + this.height/2;
+                    
+                    ctx.arc(atkX, atkY, fistRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.fillRect((this.facing === 1) ? atkX - 20 : atkX + fistRadius, atkY - 5, 20, 10);
+                    
+                    ctx.closePath();
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            jump() {
+                if (!this.isJumping) {
+                    this.vy = -13;
+                    this.isJumping = true;
+                    this.currentPlatform = null;
+                }
+            }
+
+            // 💡 核心魔改：平台下跳機制
+            dropDown() {
+                if (this.currentPlatform) {
+                    this.dropTimer = 15; // 15幀內不與平台碰撞
+                    this.currentPlatform = null;
+                    this.isJumping = true;
+                    this.vy = 2; // 給予一個向下的初速度
+                }
+            }
+
+            meleeAttack(target) {
+                if (this.attackTimer > 0) return;
+                this.isAttacking = true;
+                this.attackTimer = 12; 
+
+                let range = 50; 
+                let hit = false;
+                if (this.facing === 1 && target.x >= this.x && target.x <= this.x + this.width + range) hit = true;
+                if (this.facing === -1 && target.x + target.width >= this.x - range && target.x + target.width <= this.x) hit = true;
+
+                // 體術必須在 Y 軸（高度）也接近才能打中
+                if (hit && Math.abs(this.y - target.y) < this.height) {
+                    let damage = (this.type === 'player') ? 10 : (5 + currentLevel * 2);
+                    target.hp = Math.max(0, target.hp - damage);
+                    
+                    this.mp = Math.min(100, this.mp + 25); 
+                    
+                    if (this.type === 'player') score += 10;
+                    createParticles(target.x + target.width/2, target.y + target.height/2, this.color, 12);
+                }
+            }
+
+            rangedAttack() {
+                if (this.mp < 10) return; 
+                this.mp -= 10;
+
+                let pX = (this.facing === 1) ? this.x + this.width : this.x;
+                let pVx = this.facing * (this.type === 'player' ? 9 : 11); 
+                
+                projectiles.push({
+                    x: pX,
+                    y: this.y + 20,
+                    vx: pVx,
+                    radius: (this.type === 'player') ? 8 : 10, 
+                    color: (this.type === 'player') ? "#4dabf7" : "#00ffff", 
+                    type: (this.type === 'player') ? "rasengan_small" : "chidori_small",
+                    owner: this.type,
+                    damage: (this.type === 'player') ? 8 : (4 + currentLevel * 2)
+                });
+            }
+
+            ultimateAttack() {
+                if (this.mp < 100) return;
+                this.mp = 0; 
+
+                let pX = (this.facing === 1) ? this.x + this.width : this.x;
+                let pVx = this.facing * (this.type === 'player' ? 6 : 5); 
+
+                projectiles.push({
+                    x: pX,
+                    y: this.y + 10,
+                    vx: pVx,
+                    radius: 35, 
+                    color: (this.type === 'player') ? "#ccff00" : "#ffffff", 
+                    type: "ultimate",
+                    owner: this.type,
+                    damage: (this.type === 'player') ? 45 : (20 + currentLevel * 5)
+                });
+                
+                createParticles(this.x, this.y, (this.type === 'player' ? "#ffea00" : "#00ffff"), 25);
+            }
+        }
+
+        let player = new Character(100, "#ff9f1c", "player"); 
+        let enemy = new Character(650, "#2ec4b6", "enemy");   
+
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            keys[e.key.toLowerCase()] = true;
+            if (isGameRunning) {
+                if (e.key.toLowerCase() === 'e') player.ultimateAttack();
+                if (e.key.toLowerCase() === 'w') player.jump();
+                if (e.key.toLowerCase() === 's') player.dropDown(); // S鍵下跳
+            }
+            if(["w", "s", "arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key.toLowerCase())) {
+                e.preventDefault();
+            }
+        });
+        window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+        window.addEventListener('mousedown', e => {
+            if (!isGameRunning) return;
+            if (e.button === 0) {
+                player.meleeAttack(enemy);
+            } else if (e.button === 2) {
+                player.rangedAttack();
+            }
+        });
+
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    radius: Math.random() * 4 + 1,
+                    color: color,
+                    life: Math.random() * 20 + 10
+                });
+            }
+        }
+
+        function initLevel() {
+            projectiles = [];
+            particles = [];
+            
+            player.x = 100;
+            player.y = groundY - player.height;
+            player.hp = player.maxHp;
+            player.mp = 0;
+            player.vx = 0; player.vy = 0;
+            player.currentPlatform = null;
+
+            enemy.x = 650;
+            enemy.y = groundY - enemy.height;
+            enemy.vx = 0; enemy.vy = 0;
+            enemy.maxHp = 100 + (currentLevel - 1) * 50; 
+            enemy.hp = enemy.maxHp;
+            enemy.speed = 2.5 + (currentLevel - 1) * 0.5; 
+            enemy.mp = 0;
+            enemy.currentPlatform = null;
+
+            levelStartTime = performance.now();
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('player-hp').style.width = `${(player.hp / player.maxHp) * 100}%`;
+            document.getElementById('enemy-hp').style.width = `${(enemy.hp / enemy.maxHp) * 100}%`;
+            
+            const eMpBar = document.getElementById('enemy-mp');
+            eMpBar.style.width = `${enemy.mp}%`;
+            if (enemy.mp >= 100) {
+                eMpBar.style.backgroundColor = '#00fff0';
+                eMpBar.innerText = "奧義 READY";
+            } else {
+                eMpBar.style.backgroundColor = '#00b4d8';
+                eMpBar.innerText = "";
+            }
+
+            const pMpBar = document.getElementById('player-mp');
+            pMpBar.style.width = `${player.mp}%`;
+            if (player.mp >= 100) {
+                pMpBar.style.backgroundColor = '#ff007f';
+                pMpBar.innerText = "⚡ 奧義 READY (按 E) ⚡";
+            } else {
+                pMpBar.style.backgroundColor = '#00b4d8';
+                pMpBar.innerText = `${Math.floor(player.mp)}%`;
+            }
+
+            document.getElementById('level-display').innerText = `第 ${currentLevel} 關 / ${maxLevels}`;
+            document.getElementById('ui-score').innerText = score;
+        }
+
+        function updateEnemyAI() {
+            if (enemy.hp <= 0) return;
+
+            enemy.facing = (player.x > enemy.x) ? 1 : -1;
+            let distance = Math.abs(player.x - enemy.x);
+
+            // AI 立體移動邏輯
+            if (distance > 70) { 
+                enemy.vx = enemy.facing * (enemy.speed * 0.8);
+            } else {
+                enemy.vx = 0;
+                if (Math.random() < 0.06) enemy.meleeAttack(player);
+            }
+
+            // 💡 AI 智慧：如果玩家在平台上，而佐助在地面，佐助會有機率嘗試跳躍上平台追擊
+            if (player.y < enemy.y - 40 && Math.random() < 0.02 && !enemy.isJumping) {
+                enemy.jump();
+            }
+
+            // 💡 AI 智慧：如果佐助在平台上，而玩家在地面，佐助有機率按 S 鍵跳下來
+            if (enemy.currentPlatform && player.y > enemy.y + 50 && Math.random() < 0.03) {
+                enemy.dropDown();
+            }
+
+            if (Math.random() < 0.005 && !enemy.isJumping) enemy.jump();
+
+            if (Math.random() < 0.007 * currentLevel) {
+                enemy.rangedAttack();
+            }
+            if (enemy.mp >= 100 && Math.random() < 0.03 * currentLevel) {
+                enemy.ultimateAttack();
+            }
+        }
+
+        function update() {
+            player.vx = 0;
+            if (keys['a']) { player.vx = -player.speed; player.facing = -1; }
+            if (keys['d']) { player.vx = player.speed; player.facing = 1; }
+
+            player.update();
+            updateEnemyAI();
+            enemy.update();
+            updateUI();
+
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                let p = projectiles[i];
+                p.x += p.vx;
+
+                if (p.x < 0 || p.x > canvas.width) {
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+
+                let target = (p.owner === 'player') ? enemy : player;
+                let hitX = p.x >= target.x && p.x <= target.x + target.width;
+                let hitY = p.y >= target.y && p.y <= target.y + target.height;
+
+                if (hitX && hitY) {
+                    target.hp = Math.max(0, target.hp - p.damage);
+                    createParticles(p.x, p.y, p.color, p.type === 'ultimate' ? 30 : 8);
+                    if (p.owner === 'player') score += 15;
+                    projectiles.splice(i, 1);
+                    checkBattleResult();
+                    continue;
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life--;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            let currentElapsed = (performance.now() - levelStartTime) / 1000;
+            document.getElementById('ui-time').innerText = (totalElapsedTime + currentElapsed).toFixed(1);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 繪製地面
+            ctx.strokeStyle = "#45a29e";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(canvas.width, groundY);
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(255,255,255,0.03)";
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+
+            // 💡 遊戲創作者加料：渲染空中浮空小平台
+            ctx.fillStyle = "#1f2833";
+            ctx.strokeStyle = "#00fff0";
+            ctx.lineWidth = 2;
+            platforms.forEach(plat => {
+                ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+                ctx.strokeRect(plat.x, plat.y, plat.width, plat.height);
+            });
+
+            player.draw();
+            enemy.draw();
+
+            projectiles.forEach(p => {
+                ctx.beginPath();
+                
+                if (p.type === "rasengan_small") {
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = "#4dabf7";
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = "#fff"; 
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.fillStyle = "rgba(0, 162, 255, 0.5)";
+                    ctx.arc(p.x, p.y, p.radius * 0.8, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                } else if (p.type === "chidori_small") {
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = "#00ffff";
+                    ctx.fillStyle = "#fff";
+                    ctx.fillRect(p.x - 10, p.y - 4, 20, 8);
+                    
+                    for(let i=0; i<3; i++) {
+                        ctx.fillRect(p.x + (Math.random()-0.5)*20, p.y + (Math.random()-0.5)*15 - 2, 8, 4);
+                    }
+                } else if (p.type === 'ultimate') {
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.shadowBlur = 25;
+                    ctx.shadowColor = p.color;
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.fillStyle = "rgba(255,255,255,0.7)";
+                    ctx.arc(p.x, p.y, p.radius*0.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.closePath();
+                ctx.shadowBlur = 0; 
+            });
+
+            particles.forEach(pt => {
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+                ctx.fillStyle = pt.color;
+                ctx.fill();
+            });
+        }
+
+        function checkBattleResult() {
+            if (player.hp <= 0) {
+                endGame(false); 
+            } else if (enemy.hp <= 0) {
+                let levelTime = (performance.now() - levelStartTime) / 1000;
+                totalElapsedTime += levelTime;
+                score += 500; 
+
+                cancelAnimationFrame(gameLoopId);
+                isGameRunning = false;
+
+                if (currentLevel < maxLevels) {
+                    document.getElementById('cleared-level').innerText = currentLevel;
+                    document.getElementById('next-screen').classList.remove('hidden');
+                } else {
+                    endGame(true);
+                }
+            }
+        }
+
+        function gameLoop() {
+            if (isGameRunning) {
+                update();
+                draw();
+                gameLoopId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            currentLevel = 1;
+            score = 0;
+            totalElapsedTime = 0;
+            isGameRunning = true;
+            initLevel();
+            gameLoopId = requestAnimationFrame(gameLoop);
+        }
+
+        function startNextLevel() {
+            document.getElementById('next-screen').classList.add('hidden');
+            currentLevel++;
+            isGameRunning = true;
+            initLevel();
+            gameLoopId = requestAnimationFrame(gameLoop);
+        }
+
+        function endGame(isWin) {
+            isGameRunning = false;
+            cancelAnimationFrame(gameLoopId);
+            lastGameWon = isWin;
+            
+            document.getElementById('end-screen').classList.remove('hidden');
+            const title = document.getElementById('end-title');
+            const desc = document.getElementById('end-desc');
+            const btn = document.getElementById('end-btn');
+            const leaderboardSection = document.getElementById('leaderboard-section');
+
+            if (isWin) {
+                title.innerText = "🏆 鳴人！你成為了真正的火影！";
+                title.style.color = "#ff9f1c";
+                desc.innerText = `大獲全勝！你成功打破了因陀羅與阿修羅的千百年宿命！\n總通關時間：${totalElapsedTime.toFixed(2)} 秒，最終得分：${score} 分！`;
+                btn.innerText = "重頭挑戰第 1 關";
+                leaderboardSection.classList.remove('hidden');
+                saveLeaderboard(totalElapsedTime, score);
+            } else {
+                title.innerText = "💀 戰敗！陷入了無限月讀...";
+                title.style.color = "#e63946";
+                desc.innerText = `你在【第 ${currentLevel} 關】被佐助擊敗了。利用好空中的小平台躲避忍術，在這一關重新復活將他擊倒吧！`;
+                btn.innerText = `🔥 復活！重新挑戰第 ${currentLevel} 關`;
+                leaderboardSection.classList.add('hidden'); 
+            }
+        }
+
+        function handleEndButtonClick() {
+            document.getElementById('end-screen').classList.add('hidden');
+            if (lastGameWon) {
+                startGame();
+            } else {
+                isGameRunning = true;
+                initLevel(); 
+                gameLoopId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('end-screen').classList.add('hidden');
+            startGame();
+        }
+
+        function saveLeaderboard(time, finalScore) {
+            let name = prompt("🎉 成功通關！請輸入你的忍者大名留下紀錄：");
+            if (!name) name = "無名忍人";
+
+            let board = JSON.parse(localStorage.getItem('naruto_leaderboard')) || [];
+            board.push({ name: name, time: parseFloat(time.toFixed(2)), score: finalScore });
+            board.sort((a, b) => a.time - b.time);
+            board = board.slice(0, 5);
+            localStorage.setItem('naruto_leaderboard', JSON.stringify(board));
+            showLeaderboard();
+        }
+
+        function showLeaderboard() {
+            let board = JSON.parse(localStorage.getItem('naruto_leaderboard')) || [];
+            let tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = "";
+
+            if (board.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="color: #888;">目前尚無紀錄，快來爭奪第一！</td></tr>`;
+                return;
+            }
+
+            board.forEach((item, index) => {
+                let row = `<tr>
+                    <td>${index + 1}</td>
+                    <td style="color: #ffe066; font-weight:bold;">${item.name}</td>
+                    <td>${item.time} 秒</td>
+                    <td>${item.score}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+    </script>
+</body>
+</html>
