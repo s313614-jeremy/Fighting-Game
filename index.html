@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>火影忍者：宿命對決 - 官方主視覺版</title>
+    <title>火影忍者：宿命對決 - 全員大集合版</title>
     <style>
         * {
             box-sizing: border-box;
@@ -116,7 +116,7 @@
             z-index: 1;
         }
         
-        /* 下方固定操作提示欄 */
+        /* 下方操作提示欄 */
         #controls-panel {
             width: 800px;
             background: #1f2833;
@@ -145,67 +145,66 @@
         }
         .control-item span { color: #fff; }
 
-        /* 💡 核心優化：主視覺開始畫面（套用 主視覺圖片.jpg） */
+        /* 💡 核心變更：套用 火影人者主畫面.jpg */
         .overlay {
             position: absolute;
             top: 0;
             left: 0;
             width: 800px;
             height: 475px; 
-            /* 防呆防護：先設定深色科技漸層，若圖片成功載入則會覆蓋其上，確保絕對不會黑屏 */
-            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%), url('主視覺圖片.jpg');
-            background-size: cover;
-            background-position: center;
+            /* 以星空黑為底，並完美套用全員集合圖 */
+            background: #000000 url('火影人者主畫面.jpg') no-repeat center center;
+            background-size: contain; 
             border-radius: 8px;
             border: 2px solid #45a29e;
             display: flex;
+            justify-content: center;
             z-index: 10;
         }
         
-        /* 定位在左側風暴漩渦中心的按鈕面板 */
+        /* 精準定位在圖片正下方、LOGO 處的按鈕面板 */
         .start-btn-zone {
             position: absolute;
-            left: 50px;   
-            top: 130px;   
-            width: 250px;
-            height: 180px;
+            bottom: 25px;   
+            width: 220px;
+            height: 110px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: rgba(15, 23, 42, 0.55); 
-            backdrop-filter: blur(3px);
+            background: rgba(11, 12, 16, 0.75); 
+            backdrop-filter: blur(4px);
             border-radius: 12px;
-            border: 1px solid rgba(0, 255, 240, 0.3);
-            box-shadow: 0 0 20px rgba(0, 180, 216, 0.2);
-            padding: 15px;
+            border: 1px solid rgba(255, 159, 28, 0.4);
+            box-shadow: 0 0 15px rgba(255, 159, 28, 0.2);
+            padding: 10px;
             text-align: center;
         }
         .start-btn-zone h2 {
-            font-size: 20px;
+            font-size: 16px;
             color: #fff;
-            margin-bottom: 12px;
-            text-shadow: 0 0 8px #00b4d8;
+            margin-bottom: 8px;
+            text-shadow: 0 0 8px #ff9f1c;
         }
         
         /* 進入決戰按鈕 */
         button.start-game-btn {
-            padding: 12px 30px;
-            font-size: 20px;
+            padding: 8px 24px;
+            font-size: 18px;
             font-weight: bold;
-            background: linear-gradient(45deg, #00f0ff, #ff007f);
+            background: linear-gradient(45deg, #ff9f1c, #ff3e00);
             color: white;
-            border: 2px solid #fff;
-            border-radius: 30px;
+            border: 1px solid #fff;
+            border-radius: 20px;
             cursor: pointer;
             transition: 0.2s;
-            box-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
-            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+            box-shadow: 0 0 12px rgba(255, 159, 28, 0.6);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
         }
         button.start-game-btn:hover {
             transform: scale(1.08);
-            box-shadow: 0 0 25px rgba(255, 0, 127, 0.8);
-            background: linear-gradient(45deg, #ff007f, #00f0ff);
+            box-shadow: 0 0 20px rgba(255, 62, 0, 0.8);
+            background: linear-gradient(45deg, #ff3e00, #ff9f1c);
         }
         
         /* 過渡與結束畫面 */
@@ -233,7 +232,7 @@
 </head>
 <body>
 
-    <h1>火影忍者：宿命對決 <span style="font-size: 16px; color: #00fff0;">[群星集結大作版]</span></h1>
+    <h1>火影忍者：宿命對決 <span style="font-size: 16px; color: #ff9f1c;">[木葉全員集結版]</span></h1>
 
     <div id="game-container">
         <!-- 戰鬥 UI 面板 -->
@@ -257,11 +256,11 @@
         <!-- 遊戲畫布 -->
         <canvas id="gameCanvas" width="800" height="400"></canvas>
 
-        <!-- 💡 核心整合：載入官方主視覺圖的開場畫面 -->
+        <!-- 💡 核心整合：新主視覺開場畫面 -->
         <div id="start-screen" class="overlay">
-            <!-- 懸浮控制面板：位於原圖風暴處 -->
+            <!-- 懸浮控制面板：位於 LOGO 處 -->
             <div class="start-btn-zone">
-                <h2>群星集結·開戰</h2>
+                <h2>疾風傳·木葉集結</h2>
                 <button class="start-game-btn" onclick="startGame()">進入決戰</button>
             </div>
         </div>
@@ -291,7 +290,7 @@
         </div>
     </div>
 
-    <!-- 下方固定操作面板 -->
+    <!-- 下方操作面板 -->
     <div id="controls-panel">
         <div class="control-group">
             <div class="control-item"><b>A</b>/<b>D</b> <span>左右移動</span></div>
